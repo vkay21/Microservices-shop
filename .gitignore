@@ -5,3 +5,9 @@ venv/
 *.db
 .pytest_cache/
 .env
+grafana-values.yaml
+grafana-rendered.yaml
+grafana-default-values.yaml
+prometheus-rendered.yaml
+prometheus-default-values.yaml
+grafana-community-rendered.yaml
