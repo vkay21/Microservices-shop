@@ -26,15 +26,15 @@ Contains:
 - Automated test cases
 - Test execution results
 
-### 3. Monitoring and Logging
-File: monitoring-logging-plan.md
+### 3. Deployment and CI/CD
+File: deployment-guide.md
 
 Contains:
-- Prometheus metrics collection
-- Grafana dashboards
-- Loki centralized logging
-- Grafana Alloy log collection
-- Monitoring requirements
+- GitHub Actions CI/CD workflow
+- Automated testing
+- Docker image building
+- GitHub Container Registry publishing
+- Deployment instructions
 
 ### 4. Security Requirements
 File: security-requirements.md
@@ -47,28 +47,50 @@ Contains:
 - API Security
 - Least Privilege
 
-### 5. Deployment Guide
-File: deployment-guide.md
+### 5. RBAC Implementation
+File: rbac-implementation.md
 
 Contains:
-- Environment setup
-- Docker and Docker Compose instructions
-- Kubernetes deployment steps
-- Application configuration
-- Deployment verification
+- Kubernetes Service Accounts
+- Developer read-only Role
+- RoleBinding configuration
+- Permission validation
 
-### 6. Troubleshooting
-File: troubleshooting.md
+### 6. Network Policy Implementation
+File: network-policy-implementation.md
 
 Contains:
-- Common application errors
-- Docker troubleshooting
-- Kubernetes troubleshooting
-- CI/CD troubleshooting
-- Monitoring and logging issues
+- Default-deny ingress policy
+- Authorized client access
+- Network isolation
+- Connectivity testing
+
+### 7. Monitoring Implementation
+File: monitoring-implementation.md
+
+Contains:
+- Prometheus metrics collection
+- Grafana dashboards
+- Kubernetes resource monitoring
+- Monitoring configuration and validation
+
+### 8. Centralized Logging Implementation
+File: logging-implementation.md
+
+Contains:
+- Grafana Loki
+- Grafana Alloy
+- Kubernetes container log collection
+- LogQL queries
+- Logging validation
+
+### 9. Original Monitoring and Logging Plan
+File: monitoring-logging-plan.md
+
+Contains the original monitoring and logging plan for reference.
 
 ## Documentation Maintenance
 
 Documentation will be updated throughout the project
 as services, infrastructure, testing, and deployment
-configurations are implemented.
+configurations are implemented and integrated.
