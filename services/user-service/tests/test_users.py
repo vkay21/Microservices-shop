@@ -131,3 +131,25 @@ def test_unauthorized_profile_access(client):
     response = client.get("/users/me")
 
     assert response.status_code == 403
+
+
+def test_user_persists_across_database_sessions(client):
+    from sqlalchemy import select
+    from app.db import SessionLocal
+    from app.models import User
+
+    response = register(client, email="persistence@example.com")
+
+    assert response.status_code == 201
+    user_id = response.json()["id"]
+
+    # Open a separate database session.
+    with SessionLocal() as db:
+        saved_user = db.scalar(
+            select(User).where(User.id == user_id)
+        )
+
+        assert saved_user is not None
+        assert saved_user.email == "persistence@example.com"
+        assert saved_user.full_name == "Ana Lee"
+        assert saved_user.password_hash != "secret123"
