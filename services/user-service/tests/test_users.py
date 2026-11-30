@@ -130,7 +130,7 @@ def test_register_empty_name(client):
 def test_unauthorized_profile_access(client):
     response = client.get("/users/me")
 
-    assert response.status_code == 403
+    assert response.status_code == 401
 
 
 def test_user_persists_across_database_sessions(client):
