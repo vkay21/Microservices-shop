@@ -1,0 +1,64 @@
+# user-db: PostgreSQL for the User Service, with its own volume (data survives pod restarts)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: user-db-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-db
+  labels: {app: user-db, tier: database}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}       # only one pod may use the volume at a time
+  selector:
+    matchLabels: {app: user-db}
+  template:
+    metadata:
+      labels: {app: user-db, tier: database}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: users
+            - name: POSTGRES_USER
+              valueFrom: {secretKeyRef: {name: app-secrets, key: USER_DB_USER}}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: app-secrets, key: USER_DB_PASSWORD}}
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d users"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: user-db-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-db
+  labels: {app: user-db}
+spec:
+  type: ClusterIP
+  selector: {app: user-db}
+  ports:
+    - port: 5432
+      targetPort: 5432

@@ -1,0 +1,15 @@
+# Apply everything with:  kubectl apply -k k8s/app
+# (create the app-secrets Secret first, see README.md)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: microservices-shop
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - user-db.yaml
+  - restaurant-db.yaml
+  - order-db.yaml
+  - user-service.yaml
+  - restaurant-service.yaml
+  - order-service.yaml
+  - hpa.yaml

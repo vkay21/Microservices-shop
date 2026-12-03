@@ -1,0 +1,62 @@
+# restaurant-service: Deployment + ClusterIP Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: restaurant-service
+  labels: {app: restaurant-service, tier: backend}
+spec:
+  replicas: 1                      # the HPA scales this between 1 and 4
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate            # replace pods one at a time, no downtime
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: restaurant-service}
+  template:
+    metadata:
+      labels: {app: restaurant-service, tier: backend}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: restaurant-service
+          image: restaurant-service:1.0
+          imagePullPolicy: IfNotPresent   # images are built straight into minikube
+          ports:
+            - containerPort: 8000
+          env:
+            - name: RESTAURANT_DB_USER
+              valueFrom: {secretKeyRef: {name: app-secrets, key: RESTAURANT_DB_USER}}
+            - name: RESTAURANT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: app-secrets, key: RESTAURANT_DB_PASSWORD}}
+            - name: MONGO_URL
+              value: "mongodb://$(RESTAURANT_DB_USER):$(RESTAURANT_DB_PASSWORD)@restaurant-db:27017/?authSource=admin"
+            - name: MONGO_DB
+              valueFrom: {configMapKeyRef: {name: app-config, key: MONGO_DB}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: restaurant-service                     # other pods reach it at http://restaurant-service:8000 (Kubernetes DNS)
+  labels: {app: restaurant-service}
+spec:
+  type: ClusterIP
+  selector: {app: restaurant-service}
+  ports:
+    - port: 8000
+      targetPort: 8000

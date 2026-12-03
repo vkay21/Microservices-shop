@@ -1,0 +1,9 @@
+# Non-secret settings. Services find each other by name through Kubernetes DNS.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  USER_SERVICE_URL: http://user-service:8000
+  RESTAURANT_SERVICE_URL: http://restaurant-service:8000
+  MONGO_DB: restaurants

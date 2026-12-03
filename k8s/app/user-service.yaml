@@ -1,0 +1,62 @@
+# user-service: Deployment + ClusterIP Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  labels: {app: user-service, tier: backend}
+spec:
+  replicas: 1                      # the HPA scales this between 1 and 4
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate            # replace pods one at a time, no downtime
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: user-service}
+  template:
+    metadata:
+      labels: {app: user-service, tier: backend}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: user-service
+          image: user-service:1.0
+          imagePullPolicy: IfNotPresent   # images are built straight into minikube
+          ports:
+            - containerPort: 8000
+          env:
+            - name: USER_DB_USER
+              valueFrom: {secretKeyRef: {name: app-secrets, key: USER_DB_USER}}
+            - name: USER_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: app-secrets, key: USER_DB_PASSWORD}}
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://$(USER_DB_USER):$(USER_DB_PASSWORD)@user-db:5432/users"
+            - name: JWT_SECRET
+              valueFrom: {secretKeyRef: {name: app-secrets, key: JWT_SECRET}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service                     # other pods reach it at http://user-service:8000 (Kubernetes DNS)
+  labels: {app: user-service}
+spec:
+  type: ClusterIP
+  selector: {app: user-service}
+  ports:
+    - port: 8000
+      targetPort: 8000
