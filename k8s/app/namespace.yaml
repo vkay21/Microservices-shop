@@ -1,0 +1,5 @@
+# Same namespace as the RBAC Role and Network Policies in k8s/rbac and k8s/network-policies
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: microservices-shop

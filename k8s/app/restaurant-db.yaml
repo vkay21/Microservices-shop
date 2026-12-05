@@ -1,0 +1,61 @@
+# restaurant-db: MongoDB for the Restaurant Service, with its own volume
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: restaurant-db-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: restaurant-db
+  labels: {app: restaurant-db, tier: database}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}       # only one pod may use the volume at a time
+  selector:
+    matchLabels: {app: restaurant-db}
+  template:
+    metadata:
+      labels: {app: restaurant-db, tier: database}
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7
+          ports:
+            - containerPort: 27017
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom: {secretKeyRef: {name: app-secrets, key: RESTAURANT_DB_USER}}
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: app-secrets, key: RESTAURANT_DB_PASSWORD}}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 768Mi}
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: restaurant-db-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: restaurant-db
+  labels: {app: restaurant-db}
+spec:
+  type: ClusterIP
+  selector: {app: restaurant-db}
+  ports:
+    - port: 27017
+      targetPort: 27017

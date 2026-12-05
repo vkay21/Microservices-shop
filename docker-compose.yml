@@ -1,5 +1,8 @@
-# Run from the repo root:  docker compose up --build
-# Product and Order services get added here in the next steps.
+# Run from the repo root:  docker compose up --build -d
+# Three services, each with its own database:
+#   user-service       :8001  -> user-db        (PostgreSQL)
+#   restaurant-service :8002  -> restaurant-db  (MongoDB)
+#   order-service      :8003  -> order-db       (PostgreSQL), calls the other two by name
 services:
   user-db:
     image: postgres:16-alpine
@@ -26,5 +29,62 @@ services:
       user-db:
         condition: service_healthy
 
+  restaurant-db:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${RESTAURANT_DB_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${RESTAURANT_DB_PASSWORD}
+    volumes:
+      - restaurant-db-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  restaurant-service:
+    build: ./services/restaurant-service
+    environment:
+      MONGO_URL: mongodb://${RESTAURANT_DB_USER}:${RESTAURANT_DB_PASSWORD}@restaurant-db:27017/?authSource=admin
+      MONGO_DB: restaurants
+    ports:
+      - "8002:8000"
+    depends_on:
+      restaurant-db:
+        condition: service_healthy
+
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: ${ORDER_DB_USER}
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD}
+    volumes:
+      - order-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ORDER_DB_USER} -d orders"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  order-service:
+    build: ./services/order-service
+    environment:
+      DATABASE_URL: postgresql+psycopg://${ORDER_DB_USER}:${ORDER_DB_PASSWORD}@order-db:5432/orders
+      JWT_SECRET: ${JWT_SECRET}          # same secret as user-service, to check its tokens
+      USER_SERVICE_URL: http://user-service:8000
+      RESTAURANT_SERVICE_URL: http://restaurant-service:8000
+    ports:
+      - "8003:8000"
+    depends_on:
+      order-db:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      restaurant-service:
+        condition: service_healthy
+
 volumes:
   user-db-data:
+  restaurant-db-data:
+  order-db-data:
