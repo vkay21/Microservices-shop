@@ -16,6 +16,8 @@ spec:
     metadata:
       labels: {app: user-service, tier: backend}
     spec:
+      serviceAccountName: user-service-sa
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

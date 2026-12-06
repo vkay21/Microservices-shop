@@ -6,6 +6,7 @@ namespace: microservices-shop
 resources:
   - namespace.yaml
   - configmap.yaml
+  - user-service-sa.yaml
   - user-db.yaml
   - restaurant-db.yaml
   - order-db.yaml
