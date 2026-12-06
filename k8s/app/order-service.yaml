@@ -56,8 +56,12 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: order-service                     # other pods reach it at http://order-service:8000 (Kubernetes DNS)
+  name: order-service
   labels: {app: order-service}
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/path: "/metrics"
+    prometheus.io/port: "8000"
 spec:
   type: ClusterIP
   selector: {app: order-service}

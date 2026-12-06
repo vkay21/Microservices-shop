@@ -13,3 +13,4 @@ resources:
   - restaurant-service.yaml
   - order-service.yaml
   - hpa.yaml
+  - database-network-policies.yaml
