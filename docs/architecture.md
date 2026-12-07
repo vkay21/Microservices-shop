@@ -128,11 +128,10 @@ or dish sold out → 409, unknown dish → 400, another service unreachable → 
 
 - Passwords are hashed with bcrypt; responses never include them.
 - Invalid or expired tokens return 401; duplicate registration emails return 409.
-- Secrets (database passwords, `JWT_SECRET`) come from `.env` locally and
-  Kubernetes Secrets in the cluster; neither is committed to Git.
-- `GET /users/{user_id}` and the Restaurant Service write endpoints have no
-  authentication yet. In Kubernetes, Network Policies should limit which pods
-  can reach them; service-to-service authentication is a future improvement.
+- Secrets (database passwords, `JWT_SECRET`) come from `.env` locally and Kubernetes Secrets in the cluster; neither is committed to Git.
+- `GET /users/{user_id}` and the Restaurant Service write endpoints have no authentication yet. Service-to-service authentication is a future improvement.
+- Kubernetes NetworkPolicy manifests are configured to restrict database access to the corresponding application services. However, the current Kind cluster uses the `kindnet` CNI, which does not enforce NetworkPolicies. Therefore, effective network isolation is not currently provided by these policies in this cluster.
+- Kubernetes RBAC is configured to restrict developer access, and the developer ServiceAccount cannot retrieve Kubernetes Secrets.
 
 ## 8. Running It
 

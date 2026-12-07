@@ -1,3 +1,4 @@
+
 # Kubernetes RBAC Implementation
 
 ## 1. Overview
@@ -77,6 +78,16 @@ Permission tests using `kubectl auth can-i` produced these results:
 | Delete Pods | No | No |
 | Create Deployments | No | No |
 
+### Secret Access Verification
+
+Validated access to Kubernetes Secrets using `kubectl auth can-i`.
+
+| Test | Expected | Actual |
+|---|---|---|
+| Retrieve Secrets using `developer-sa` | No | No |
+
+The developer ServiceAccount cannot retrieve Kubernetes Secrets, helping protect sensitive application configuration and credentials from unauthorized access.
+
 ### User Service Verification
 
 After integrating the dedicated ServiceAccount:
@@ -97,6 +108,7 @@ The User Service rolling update completed successfully.
 
 - Applies least-privilege access.
 - Limits developer permissions to read-only operations.
+- Prevents the developer ServiceAccount from retrieving Kubernetes Secrets.
 - Uses namespace-scoped access rather than granting cluster-wide permissions.
 - Assigns a dedicated ServiceAccount to the User Service.
 - Disables unnecessary automatic API token mounting.

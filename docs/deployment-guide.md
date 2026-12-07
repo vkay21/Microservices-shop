@@ -2,76 +2,121 @@
 
 ## 1. Overview
 
-This guide describes the CI/CD pipeline implemented for the User Service.
+This guide describes the CI/CD pipeline implemented for the Microservices Shop project.
 
-GitHub Actions automates testing, Docker image building, and publishing to GitHub Container Registry (GHCR).
+GitHub Actions automates testing, Docker image building, and publishing container images to GitHub Container Registry (GHCR).
+
+The CI/CD implementation covers three microservices:
+
+- User Service
+- Restaurant Service
+- Order Service
 
 ### Technologies
+
 - GitHub Actions
 - Python 3.12
 - Pytest
 - Docker and Docker Buildx
-- GitHub Container Registry
+- GitHub Container Registry (GHCR)
 
-## 2. GitHub Actions Workflow
+## 2. GitHub Actions Workflows
 
-Workflow file: `.github/workflows/user-service-ci.yml`
+Two GitHub Actions workflow files are maintained in the repository.
+
+### 2.1 User Service CI
+
+Workflow file:
+
+`.github/workflows/user-service-ci.yml`
 
 The workflow contains two jobs:
 
-1. **test:** Installs dependencies and runs automated tests.
-2. **docker-build:** Builds the Docker image and publishes it to GHCR when code is pushed to main.
+1. **Test:** Installs dependencies and runs automated tests.
+2. **Docker Build:** Builds the Docker image and publishes it to GHCR when code is pushed to main.
 
-### Workflow Triggers
+### 2.2 Restaurant and Order Services CI
 
-The workflow runs on pushes to:
-- main
-- workstream2-devops-quality
-- workstream2-b2-docker-ci
-- workstream2-b2-ghcr-publishing
+Workflow file:
 
-It also runs when a pull request targets main.
+`.github/workflows/other-services-ci.yml`
+
+The workflow uses a matrix strategy to test and build both Restaurant and Order services.
+
+It contains:
+
+1. **Test:** Runs automated tests for Restaurant and Order services.
+2. **Docker Build:** Builds Docker images for both services after successful tests.
+
+### 2.3 Workflow Triggers
+
+The workflows run on configured branch pushes and pull requests targeting main.
+
+The User Service workflow also includes its configured Workstream 2 branches.
+
+Feature branches and pull requests build images without publishing them.
 
 ## 3. Automated Testing
 
-The test job:
-1. Checks out the repository.
-2. Sets up Python 3.12.
-3. Installs dependencies from `services/user-service/requirements-dev.txt`.
-4. Sets a CI-only JWT secret.
-5. Runs `pytest -v`.
+The CI workflows perform automated testing before Docker image publishing.
 
-The Docker build job depends on the successful completion of the test job using `needs: test`.
+The testing process includes:
+
+1. Checking out the repository.
+2. Setting up Python 3.12.
+3. Installing service dependencies.
+4. Configuring CI-only environment variables where required.
+5. Running automated tests using Pytest.
+
+The Docker build job depends on successful completion of the test job.
+
+This prevents images from being published when the corresponding tests fail.
 
 ## 4. Docker Image Build
 
-The workflow uses Docker Buildx and `docker/build-push-action`.
+The workflows use Docker Buildx and `docker/build-push-action` to build container images.
 
-- Build context: `services/user-service`
-- Dockerfile: `services/user-service/Dockerfile`
-- Registry: GitHub Container Registry
+The image build contexts are:
 
-Feature branches and pull requests build the image without publishing it.
+- User Service: `services/user-service`
+- Restaurant Service: `services/restaurant-service`
+- Order Service: `services/order-service`
+
+Each service uses its own Dockerfile.
+
+Feature branches and pull requests build images without publishing them.
 
 ## 5. Publishing to GHCR
 
-The workflow authenticates using GitHub's built-in `GITHUB_TOKEN`.
+The workflows authenticate using GitHub's built-in `GITHUB_TOKEN`.
 
-Permissions:
+Required permissions include:
+
 - `contents: read`
 - `packages: write`
 
 Publishing is enabled only for pushes to main.
 
-Image tags:
+### Published Images
+
+The following container images are published to GitHub Container Registry:
+
+| Microservice | GHCR Image |
+|---|---|
+| User Service | `ghcr.io/vkay21/microservices-shop` |
+| Restaurant Service | `ghcr.io/vkay21/microservices-shop-restaurant-service` |
+| Order Service | `ghcr.io/vkay21/microservices-shop-order-service` |
+
+Image tags include:
+
 - `latest`: Latest image from the default branch.
 - `sha-<commit>`: Image identified by its Git commit.
 
-Published image:
+## 6. Pulling Published Images
 
-`ghcr.io/vkay21/microservices-shop`
+The published images can be pulled using Docker:
 
-## 6. Pulling the Published Image
+### User Service
 
 ```bash
 docker pull ghcr.io/vkay21/microservices-shop:latest

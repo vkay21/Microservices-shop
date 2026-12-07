@@ -1,7 +1,7 @@
 
 # Troubleshooting Guide
 
-This document provides basic troubleshooting steps for the Microservices Shop DevOps project.
+This document provides troubleshooting steps for the Microservices Shop DevOps project.
 
 ## 1. Docker Issues
 
@@ -51,6 +51,12 @@ kubectl describe pod <pod-name> -n microservices-shop
 kubectl logs <pod-name> -n microservices-shop
 ```
 
+### Check Pod Events
+
+```bash
+kubectl get events -n microservices-shop --sort-by=.metadata.creationTimestamp
+```
+
 If a pod is not running, inspect its events and logs to identify the cause before changing the deployment.
 
 ## 3. Monitoring Issues
@@ -83,7 +89,7 @@ kubectl port-forward -n monitoring svc/grafana 3000:80
 
 Open http://localhost:3000 in your browser.
 
-Keep the port-forward terminal open while accessing the service.
+Keep the port-forward terminal open while accessing the service. If a port is already in use, check whether another port-forward is running before starting another one.
 
 ## 4. Centralized Logging Issues
 
@@ -105,15 +111,31 @@ kubectl logs loki-0 -n monitoring
 kubectl logs <alloy-pod-name> -n monitoring
 ```
 
-### Search Logs in Grafana Explore
+### Search Project Logs in Grafana Explore
 
-Use the following LogQL query:
+Use this LogQL query to retrieve logs from the project namespace:
 
 ```logql
-{namespace="default"}
+{namespace="microservices-shop"}
 ```
 
-Use the correct namespace and pod labels when searching for logs.
+### Search Application Service Logs
+
+To filter logs from the User, Restaurant, and Order Services:
+
+```logql
+{namespace="microservices-shop", pod=~".*(user-service|restaurant-service|order-service).*"}
+```
+
+### Search Application Error Logs
+
+```logql
+{namespace="microservices-shop", pod=~".*(user-service|restaurant-service|order-service).*"} |= "ERROR"
+```
+
+Use the correct namespace and available pod labels when searching for logs.
+
+An empty result means no matching entries were found in the selected time range. It does not prove that errors never occurred.
 
 ## 5. CI/CD Issues
 
@@ -139,6 +161,6 @@ Check automated tests before investigating Docker build or publishing failures.
 
 ## 7. Conclusion
 
-This guide provides basic troubleshooting commands and practices for Docker, Kubernetes, monitoring, centralized logging, and CI/CD.
+This guide provides troubleshooting commands and practices for Docker, Kubernetes, monitoring, centralized logging, and CI/CD.
 
 These steps help developers identify problems and investigate them before making changes to the project environment.

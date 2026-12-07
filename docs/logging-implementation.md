@@ -82,33 +82,45 @@ The data source connection was tested successfully.
 
 ## 6. LogQL Queries
 
-The following queries can be used in Grafana Explore.
+The following queries can be used in Grafana Explore to search and analyze centralized logs.
 
-### View logs from a specific pod
-
-```logql
-{pod="log-test-3"}
-```
-
-### View logs from a namespace
+### View logs from the Microservices Shop namespace
 
 ```logql
-{namespace="default"}
+{namespace="microservices-shop"}
 ```
 
-### View logs from a specific container
+Displays logs collected from pods in the Microservices Shop namespace.
+
+### View application logs from all three microservices
 
 ```logql
-{container="log-test-3"}
+{namespace="microservices-shop", pod=~".*(user-service|restaurant-service|order-service).*"}
 ```
 
-### Search for a specific log message
+Displays logs from the User, Restaurant, and Order services.
+
+### Search for application errors
 
 ```logql
-{pod="log-test-3"} |= "CENTRALIZED_LOG_TEST"
+{namespace="microservices-shop", pod=~".*(user-service|restaurant-service|order-service).*"} |= "ERROR"
 ```
+
+Searches application logs for messages containing ERROR.
+
+### Search for application warnings
+
+```logql
+{namespace="microservices-shop", pod=~".*(user-service|restaurant-service|order-service).*"} |= "WARNING"
+```
+
+Searches application logs for messages containing WARNING.
 
 ## 7. Testing and Validation
+
+The centralized logging pipeline was validated using Grafana Explore and Loki.
+
+### 7.1 Test Pod Validation
 
 A temporary Kubernetes test pod named `log-test-3` was created to generate sample log messages.
 
@@ -127,24 +139,51 @@ The pod generated ten messages:
 
 The logs were successfully collected by Alloy and stored in Loki.
 
-The Loki API was used to verify that the pod label was available and that all ten messages could be retrieved.
+All ten test messages were retrieved successfully through Grafana Explore.
 
-The following LogQL query was executed successfully in Grafana Explore:
+### 7.2 Application Log Validation
+
+The logging pipeline was also tested with the actual application services.
+
+The following checks were completed:
+
+- Retrieved logs from the `microservices-shop` namespace.
+- Verified application logs from User Service.
+- Verified application logs from Restaurant Service.
+- Verified application logs from Order Service.
+- Confirmed that Kubernetes metadata such as pod and namespace labels is available.
+- Observed application health-check requests with HTTP 200 responses.
+
+### 7.3 Error and Warning Log Checks
+
+The following queries were executed:
+
+**ERROR logs:**
 
 ```logql
-{pod="log-test-3"}
+{namespace="microservices-shop", pod=~".*(user-service|restaurant-service|order-service).*"} |= "ERROR"
 ```
 
-**Validation result:** Grafana displayed all ten test log messages successfully.
+**WARNING logs:**
+
+```logql
+{namespace="microservices-shop", pod=~".*(user-service|restaurant-service|order-service).*"} |= "WARNING"
+```
+
+No matching ERROR or WARNING messages were returned during the selected one-hour observation window.
+
+This result reflects the selected observation period and does not establish that errors or warnings never occurred.
+
+**Validation result:** Logs from all three application services were successfully collected and searchable through Grafana Explore.
 
 ## 8. Security and Limitations
 
 - Alloy uses Kubernetes RBAC permissions to discover pods and access their logs.
-- The configured RBAC permissions are limited to the required Kubernetes resources and read-only operations.
 - Loki authentication is disabled for this local development setup.
 - Loki uses local filesystem storage.
 - Persistent storage is disabled, so stored logs may not survive pod replacement or environment recreation.
 - Loki should not be exposed publicly without appropriate authentication and network security controls.
+- Log availability depends on the running monitoring components and configured storage.
 
 These settings are intended for a local development and demonstration environment, not production deployment.
 
@@ -152,6 +191,10 @@ These settings are intended for a local development and demonstration environmen
 
 Centralized logging was successfully implemented using Grafana Alloy, Grafana Loki, and Grafana.
 
-Kubernetes container logs are collected, forwarded to Loki, and searchable through Grafana Explore. Kubernetes metadata labels allow logs to be filtered by pod, namespace, container, and node.
+Kubernetes container logs are collected by Alloy, forwarded to Loki, and searchable through Grafana Explore.
 
-The successful retrieval of all ten test messages confirms that the centralized logging pipeline is functioning correctly.
+The logging pipeline was validated using both temporary test-pod messages and actual application logs from the User, Restaurant, and Order services.
+
+Kubernetes metadata labels allow logs to be filtered by namespace, pod, and container.
+
+This implementation provides centralized visibility into application activity and supports troubleshooting and operational monitoring.

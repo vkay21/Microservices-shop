@@ -25,6 +25,12 @@ services:
       JWT_SECRET: ${JWT_SECRET}
     ports:
       - "8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     depends_on:
       user-db:
         condition: service_healthy
@@ -49,6 +55,12 @@ services:
       MONGO_DB: restaurants
     ports:
       - "8002:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     depends_on:
       restaurant-db:
         condition: service_healthy
@@ -76,6 +88,12 @@ services:
       RESTAURANT_SERVICE_URL: http://restaurant-service:8000
     ports:
       - "8003:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     depends_on:
       order-db:
         condition: service_healthy
