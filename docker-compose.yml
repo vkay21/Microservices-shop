@@ -3,6 +3,7 @@
 #   user-service       :8001  -> user-db        (PostgreSQL)
 #   restaurant-service :8002  -> restaurant-db  (MongoDB)
 #   order-service      :8003  -> order-db       (PostgreSQL), calls the other two by name
+# plus the web front end on :8080, which forwards /api/* to the three services.
 services:
   user-db:
     image: postgres:16-alpine
@@ -23,7 +24,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${USER_DB_USER}:${USER_DB_PASSWORD}@user-db:5432/users
       JWT_SECRET: ${JWT_SECRET}
-      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}   # order-service must send this to call GET /users/{id}
     ports:
       - "8001:8000"
     healthcheck:
@@ -102,6 +103,18 @@ services:
       user-service:
         condition: service_healthy
       restaurant-service:
+        condition: service_healthy
+
+  web:
+    build: ./services/web
+    ports:
+      - "8080:8080"
+    depends_on:
+      user-service:
+        condition: service_healthy
+      restaurant-service:
+        condition: service_healthy
+      order-service:
         condition: service_healthy
 
 volumes:

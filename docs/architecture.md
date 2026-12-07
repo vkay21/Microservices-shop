@@ -17,15 +17,21 @@ documents (a restaurant with its menu nested inside) is polyglot persistence.
 
 ```mermaid
 flowchart LR
-    C[Customer<br/>browser / Postman] -->|HTTP| U[User Service]
-    C -->|HTTP| R[Restaurant Service]
-    C -->|HTTP| O[Order Service]
+    C[Customer<br/>browser] -->|HTTP :8080| W[Web front end<br/>nginx]
+    W -->|/api/users| U[User Service]
+    W -->|/api/restaurants| R[Restaurant Service]
+    W -->|/api/orders| O[Order Service]
     O -->|GET /users/id<br/>check customer| U
     O -->|POST /restaurants/id/quote<br/>price the order| R
     U --> UDB[(PostgreSQL<br/>users)]
     R --> RDB[(MongoDB<br/>restaurants)]
     O --> ODB[(PostgreSQL<br/>orders)]
 ```
+
+The web front end (`services/web`) is a single page served by nginx on port
+8080. nginx forwards `/api/users`, `/api/restaurants` and `/api/orders` to the
+services by their DNS names and strips any `X-Internal-Service-Token` header a
+browser sends, so only the Order Service can call `GET /users/{id}`.
 
 ## 2. Common Design
 
