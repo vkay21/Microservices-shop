@@ -21,8 +21,8 @@ spec:
         runAsUser: 10001
       containers:
         - name: order-service
-          image: order-service:1.0
-          imagePullPolicy: IfNotPresent   # images are built straight into minikube
+          image: order-service:security-fix-1
+          imagePullPolicy: IfNotPresent   # uses locally available Docker Desktop images
           ports:
             - containerPort: 8000
           env:

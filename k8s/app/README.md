@@ -1,136 +1,211 @@
-# Deploying the Food Delivery App to Kubernetes (Minikube)
+# Deploying the Food Delivery App to Kubernetes (Docker Desktop)
 
-Everything runs in the `microservices-shop` namespace, the same one used by
-the RBAC Role (`k8s/rbac`) and Network Policies (`k8s/network-policies`).
+This guide describes deploying the application to Docker Desktop Kubernetes using the `microservices-shop` namespace.
+
+Everything runs in the `microservices-shop` namespace, the same one used by the RBAC Role (`k8s/rbac`) and Network Policies (`k8s/network-policies`).
 
 | File | What it creates |
 |---|---|
 | `namespace.yaml` | The `microservices-shop` namespace |
-| `configmap.yaml` | `app-config`: service URLs (Kubernetes DNS names) and Mongo database name |
-| `secrets.example.yaml` | Example only. The real `app-secrets` Secret is created from `.env` |
-| `user-db.yaml`, `order-db.yaml` | PostgreSQL Deployment + Service + 1Gi volume each |
-| `restaurant-db.yaml` | MongoDB Deployment + Service + 1Gi volume |
-| `user-service.yaml`, `restaurant-service.yaml`, `order-service.yaml` | App Deployment (probes, limits, non-root, rolling updates) + ClusterIP Service |
-| `hpa.yaml` | Autoscalers: 1 to 4 pods each at 50% CPU |
-| `kustomization.yaml` | Applies all of the above with one command |
+| `configmap.yaml` | `app-config`: service URLs and MongoDB database name |
+| `secrets.example.yaml` | Example only. The actual `app-secrets` Secret is created from local `.env` |
+| `user-db.yaml`, `order-db.yaml` | PostgreSQL Deployment, Service and persistent volume |
+| `restaurant-db.yaml` | MongoDB Deployment, Service and persistent volume |
+| `user-service.yaml`, `restaurant-service.yaml`, `order-service.yaml` | Application Deployments and ClusterIP Services |
+| `hpa.yaml` | Autoscalers configured for 1 to 4 replicas at 50% CPU |
+| `kustomization.yaml` | Applies the Kubernetes resources together |
 
-Run every command from the repo root as your normal user (not root).
+Run commands from the repository root using your normal user account.
 
-## 1. Start Minikube and enable metrics
+## 1. Verify Docker Desktop Kubernetes
+
+Start Docker Desktop and ensure Kubernetes is enabled.
+
+Verify the active context:
 
 ```bash
-minikube start
-minikube addons enable metrics-server
+kubectl config current-context
 kubectl get nodes
 ```
 
-## 2. Build the three images inside Minikube
+The expected context is `docker-desktop`, and the Kubernetes node should be Ready.
 
-Minikube has its own image store, so no registry is needed.
+## 2. Build the Docker images
+
+Docker Desktop Kubernetes uses the Docker Desktop container environment.
+
+Build the three application images:
 
 ```bash
-minikube image build -t user-service:1.0 services/user-service
-minikube image build -t restaurant-service:1.0 services/restaurant-service
-minikube image build -t order-service:1.0 services/order-service
-minikube image ls | grep -E "user-service|restaurant-service|order-service"
+docker build -t user-service:security-fix-3 ./services/user-service
+
+docker build -t ghcr.io/vkay21/microservices-shop-restaurant-service:latest ./services/restaurant-service
+
+docker build -t order-service:security-fix-1 ./services/order-service
 ```
 
-## 3. Create the namespace and the Secret
-
-The Secret comes from your local `.env` (copy `.env.example` first if you
-have not). Nothing secret is stored in Git.
+Verify the images:
 
 ```bash
-cp -n .env.example .env        # then edit the passwords in .env
+docker images | grep -E "user-service|restaurant-service|order-service"
+```
+
+## 3. Create the namespace and Kubernetes Secret
+
+The actual Secret is created from the local `.env` file. Do not commit `.env` or expose its values.
+
+```bash
+cp -n .env.example .env
+```
+
+Edit `.env` and configure the required database credentials, JWT secret and internal service token.
+
+Create the namespace:
+
+```bash
 kubectl apply -f k8s/app/namespace.yaml
-kubectl create secret generic app-secrets --from-env-file=.env -n microservices-shop
+```
+
+Create the Kubernetes Secret:
+
+```bash
+kubectl create secret generic app-secrets \
+  --from-env-file=.env \
+  -n microservices-shop
+```
+
+Verify that the Secret exists without displaying its values:
+
+```bash
 kubectl get secret app-secrets -n microservices-shop
 ```
 
-## 4. Deploy everything
+If the Secret already exists, update it carefully using your local `.env` rather than creating a duplicate.
+
+## 4. Deploy the application
+
+Apply the Kubernetes manifests:
 
 ```bash
 kubectl apply -k k8s/app
-kubectl get pods -n microservices-shop -w      # Ctrl+C when all are 1/1 Running
 ```
 
-The services may restart once or twice while their databases start; that is
-normal. Then check everything:
+Check the application resources:
 
 ```bash
-date
 kubectl get deploy,pods,svc,hpa,pvc -n microservices-shop -o wide
 ```
 
-## 5. Check service discovery (Kubernetes DNS)
-
-From a temporary pod, call each service by name, the same way the Order
-Service does:
+Wait until the application Pods are ready:
 
 ```bash
-kubectl run dns-test -n microservices-shop --rm -it --image=busybox:1.36 --restart=Never -- sh -c \
- "nslookup order-service; wget -qO- http://user-service:8000/health; echo; wget -qO- http://restaurant-service:8000/health; echo; wget -qO- http://order-service:8000/health"
+kubectl get pods -n microservices-shop -w
 ```
 
-## 6. Run the end-to-end order flow in the cluster
+Press Ctrl+C after checking the Pod status.
 
-Open three port-forwards in a second terminal:
+## 5. Verify Kubernetes service discovery
+
+Kubernetes Services provide internal DNS names that allow application services to communicate.
+
+Run:
 
 ```bash
-kubectl port-forward -n microservices-shop svc/user-service 8001:8000 &
-kubectl port-forward -n microservices-shop svc/restaurant-service 8002:8000 &
-kubectl port-forward -n microservices-shop svc/order-service 8003:8000 &
+kubectl run dns-test -n microservices-shop \
+  --rm -it --image=busybox:1.36 --restart=Never -- sh -c \
+  "nslookup order-service; wget -qO- http://user-service:8000/health; echo; wget -qO- http://restaurant-service:8000/health; echo; wget -qO- http://order-service:8000/health"
 ```
 
-Back in the first terminal:
+This checks service DNS resolution and application health endpoints.
+
+## 6. Access services locally
+
+Use separate terminals to create port-forwards:
 
 ```bash
-./scripts/smoke-test.sh
+kubectl port-forward -n microservices-shop svc/user-service 8001:8000
 ```
 
-Stop the port-forwards afterwards with `kill %1 %2 %3` (in the second terminal).
-
-## 7. Autoscaling (HPA) test
-
-Watch the autoscaler in one terminal:
-
 ```bash
-kubectl get hpa -n microservices-shop -w
+kubectl port-forward -n microservices-shop svc/restaurant-service 8002:8000
 ```
 
-In another terminal, generate load on the Restaurant Service:
-
 ```bash
-kubectl run load -n microservices-shop --rm -it --image=busybox:1.36 --restart=Never -- sh -c \
- "for i in 1 2 3 4; do (while true; do wget -qO- http://restaurant-service:8000/restaurants >/dev/null; done) & done; wait"
+kubectl port-forward -n microservices-shop svc/order-service 8003:8000
 ```
 
-Within 1-2 minutes the CPU target goes above 50% and REPLICAS rises from 1
-toward 4. Check with `kubectl get pods -n microservices-shop -l app=restaurant-service`.
-Stop the load with Ctrl+C. The HPA scales back down after about 5 minutes.
+The services can then be accessed locally through ports 8001, 8002 and 8003.
 
-## 8. Rolling update demo
+The project's smoke-test script can be used when the required local configuration and endpoints are available.
+
+## 7. Horizontal Pod Autoscaling
+
+The application HPAs are configured with:
+
+- Minimum replicas: 1
+- Maximum replicas: 4
+- Target CPU utilization: 50%
+
+Inspect the autoscaler:
 
 ```bash
-minikube image build -t restaurant-service:1.1 services/restaurant-service
-kubectl set image deployment/restaurant-service restaurant-service=restaurant-service:1.1 -n microservices-shop
+kubectl get hpa -n microservices-shop
+kubectl describe hpa -n microservices-shop
+```
+
+Check resource metrics:
+
+```bash
+kubectl top pods -n microservices-shop
+kubectl top nodes
+```
+
+The HPA configuration and metrics availability were verified. Successful scale-up under load has not been confirmed.
+
+## 8. Rolling updates and rollback
+
+Build a new image when application code changes:
+
+```bash
+docker build -t restaurant-service:1.1 ./services/restaurant-service
+```
+
+Update the Deployment:
+
+```bash
+kubectl set image deployment/restaurant-service \
+  restaurant-service=restaurant-service:1.1 \
+  -n microservices-shop
+```
+
+Check rollout status:
+
+```bash
 kubectl rollout status deployment/restaurant-service -n microservices-shop
-kubectl rollout history deployment/restaurant-service -n microservices-shop
-kubectl rollout undo deployment/restaurant-service -n microservices-shop   # roll back
 ```
 
-`maxUnavailable: 0` means an old pod is only removed after a new pod passes
-its readiness probe, so the service stays up during the update.
+Inspect rollout history:
+
+```bash
+kubectl rollout history deployment/restaurant-service -n microservices-shop
+```
+
+Rollback if necessary:
+
+```bash
+kubectl rollout undo deployment/restaurant-service -n microservices-shop
+```
 
 ## Troubleshooting
 
 | Symptom | Check / fix |
 |---|---|
-| `ErrImagePull` / `ImagePullBackOff` on an app pod | Image not built in Minikube: repeat step 2, check `minikube image ls` |
-| `CreateContainerConfigError` | Secret missing or key misspelled: `kubectl describe pod <pod> -n microservices-shop` |
-| App pod `CrashLoopBackOff` | `kubectl logs <pod> -n microservices-shop`; usually the database is still starting |
-| HPA shows `<unknown>` targets | `minikube addons enable metrics-server`, then wait a minute |
-| Pods `Pending` | Not enough memory: `kubectl describe pod`; give Minikube more RAM or stop other workloads |
+| `ErrImagePull` / `ImagePullBackOff` | Check that the image exists in Docker Desktop and the Deployment image name and pull policy are correct |
+| `CreateContainerConfigError` | Check whether the Kubernetes Secret exists and contains the required keys |
+| `CrashLoopBackOff` | Inspect logs using `kubectl logs` and check database connectivity |
+| HPA shows `<unknown>` targets | Check metrics availability using `kubectl top pods` and inspect the metrics API |
+| Pods remain Pending | Inspect `kubectl describe pod` and check available Docker Desktop resources |
 
-To remove everything: `kubectl delete -k k8s/app` (the volumes go too) and
-`kubectl delete secret app-secrets -n microservices-shop`.
+## Cleanup
+
+The microservices-shop namespace is shared by application, RBAC, and NetworkPolicy resources. Deleting the namespace removes all resources inside it, including resources created separately from this Kustomization. Only remove the namespace when you intend to delete the entire project environment. Otherwise, delete individual application resources selectively.

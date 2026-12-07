@@ -23,8 +23,8 @@ spec:
         runAsUser: 10001
       containers:
         - name: user-service
-          image: user-service:1.0
-          imagePullPolicy: IfNotPresent   # images are built straight into minikube
+          image: user-service:security-fix-3
+          imagePullPolicy: IfNotPresent   # uses locally available Docker Desktop images
           ports:
             - containerPort: 8000
           env:

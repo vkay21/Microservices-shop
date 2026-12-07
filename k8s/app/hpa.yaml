@@ -1,5 +1,5 @@
 # Horizontal Pod Autoscalers: add pods when average CPU use passes 50% of the request (100m).
-# Needs the metrics-server addon:  minikube addons enable metrics-server
+# Requires the Kubernetes metrics-server API to be available.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
