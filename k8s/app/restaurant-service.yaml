@@ -21,8 +21,8 @@ spec:
         runAsUser: 10001
       containers:
         - name: restaurant-service
-          image: ghcr.io/vkay21/microservices-shop-restaurant-service:latest
-          imagePullPolicy: IfNotPresent   # uses locally available Docker Desktop images
+          image: restaurant-service:1.0
+          imagePullPolicy: IfNotPresent   # build locally, then load into the cluster (see k8s/app/README.md)
           ports:
             - containerPort: 8000
           env:

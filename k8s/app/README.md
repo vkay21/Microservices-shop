@@ -37,11 +37,9 @@ Docker Desktop Kubernetes uses the Docker Desktop container environment.
 Build the three application images:
 
 ```bash
-docker build -t user-service:security-fix-3 ./services/user-service
-
-docker build -t ghcr.io/vkay21/microservices-shop-restaurant-service:latest ./services/restaurant-service
-
-docker build -t order-service:security-fix-1 ./services/order-service
+docker build -t user-service:1.0 ./services/user-service
+docker build -t restaurant-service:1.0 ./services/restaurant-service
+docker build -t order-service:1.0 ./services/order-service
 ```
 
 Verify the images:
@@ -49,6 +47,21 @@ Verify the images:
 ```bash
 docker images | grep -E "user-service|restaurant-service|order-service"
 ```
+
+The Deployments use these local `:1.0` tags so the manifests work on any
+machine. The GHCR images are built for amd64 only and do not run on ARM.
+
+**Minikube instead of Docker Desktop:** Minikube has its own image store, so
+load the images after building them:
+
+```bash
+minikube image load user-service:1.0
+minikube image load restaurant-service:1.0
+minikube image load order-service:1.0
+```
+
+After changing code, rebuild with the same tag, load again, and run
+`kubectl rollout restart deployment/<name> -n microservices-shop`.
 
 ## 3. Create the namespace and Kubernetes Secret
 
