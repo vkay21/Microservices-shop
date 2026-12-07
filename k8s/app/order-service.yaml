@@ -34,6 +34,8 @@ spec:
               value: "postgresql+psycopg://$(ORDER_DB_USER):$(ORDER_DB_PASSWORD)@order-db:5432/orders"
             - name: JWT_SECRET
               valueFrom: {secretKeyRef: {name: app-secrets, key: JWT_SECRET}}
+            - name: INTERNAL_SERVICE_TOKEN
+              valueFrom: {secretKeyRef: {name: app-secrets, key: INTERNAL_SERVICE_TOKEN}}
             - name: USER_SERVICE_URL
               valueFrom: {configMapKeyRef: {name: app-config, key: USER_SERVICE_URL}}
             - name: RESTAURANT_SERVICE_URL

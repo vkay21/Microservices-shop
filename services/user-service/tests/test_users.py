@@ -2,6 +2,8 @@ import os
 
 # Use a throwaway SQLite database for tests (set before the app is imported).
 os.environ["DATABASE_URL"] = "sqlite:///./test_users.db"
+TEST_INTERNAL_SERVICE_TOKEN = "test-internal-service-token-for-unit-tests"
+os.environ["INTERNAL_SERVICE_TOKEN"] = TEST_INTERNAL_SERVICE_TOKEN
 
 import pytest
 from fastapi.testclient import TestClient
@@ -57,11 +59,33 @@ def test_bad_token(client):
     r = client.get("/users/me", headers={"Authorization": "Bearer not-a-token"})
     assert r.status_code == 401
 
-
 def test_get_user_by_id(client):
     user_id = register(client).json()["id"]
-    assert client.get(f"/users/{user_id}").status_code == 200
-    assert client.get("/users/9999").status_code == 404
+
+    headers = {
+        "X-Internal-Service-Token": TEST_INTERNAL_SERVICE_TOKEN
+    }
+
+    assert client.get(f"/users/{user_id}", headers=headers).status_code == 200
+    assert client.get("/users/9999", headers=headers).status_code == 404
+
+def test_get_user_without_internal_token(client):
+    user_id = register(client).json()["id"]
+
+    response = client.get(f"/users/{user_id}")
+
+    assert response.status_code == 401
+
+
+def test_get_user_with_invalid_internal_token(client):
+    user_id = register(client).json()["id"]
+
+    response = client.get(
+        f"/users/{user_id}",
+        headers={"X-Internal-Service-Token": "wrong-token"},
+    )
+
+    assert response.status_code == 401
 
 
 def test_metrics_exposed(client):

@@ -11,14 +11,28 @@ from fastapi import HTTPException, status
 USER_SERVICE_URL = os.getenv("USER_SERVICE_URL", "http://user-service:8000")
 RESTAURANT_SERVICE_URL = os.getenv("RESTAURANT_SERVICE_URL", "http://restaurant-service:8000")
 TIMEOUT = float(os.getenv("SERVICE_TIMEOUT_SECONDS", "5"))
-
+INTERNAL_SERVICE_TOKEN = os.getenv("INTERNAL_SERVICE_TOKEN")
 
 def check_user(user_id: int) -> None:
     """Ask the User Service whether the customer exists."""
+    if not INTERNAL_SERVICE_TOKEN:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Internal service authentication is not configured",
+        )
+
     try:
-        r = httpx.get(f"{USER_SERVICE_URL}/users/{user_id}", timeout=TIMEOUT)
+        r = httpx.get(
+            f"{USER_SERVICE_URL}/users/{user_id}",
+            headers={"X-Internal-Service-Token": INTERNAL_SERVICE_TOKEN},
+            timeout=TIMEOUT,
+        )
     except httpx.HTTPError:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "User Service is unavailable")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "User Service is unavailable",
+        )
+
     if r.status_code == 404:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
     if r.status_code != 200:

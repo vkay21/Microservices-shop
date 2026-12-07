@@ -66,24 +66,47 @@ The following security controls have been configured and validated:
 - Configured pod selectors and database ports to define the intended access relationships.
 - Validated the manifests and Kubernetes API resources.
 
-**Important limitation:** The current Docker Desktop Kind cluster uses `kindnet`, which does not enforce Kubernetes Network Policies. Therefore, actual network isolation has not been verified.
+**Important limitation:** The current Docker Desktop Kubernetes cluster uses `kindnet`. Actual Kubernetes Network Policy enforcement has not been verified with this CNI. Therefore, the configured policies should not be treated as a confirmed network isolation boundary.
 
 ### 3.5 Container and API Security
 
-Container non-root execution and API authentication/authorization remain security requirements that should be assessed separately against the application configurations.
+The project implements container security controls and internal service authentication between the Order Service and User Service.
+
+The Order Service authenticates requests to the User Service using a shared internal service token. The token is stored in the Kubernetes Secret `app-secrets` and injected into both services through environment variables. The Order Service sends the token using the `X-Internal-Service-Token` HTTP header, and the User Service validates it using constant-time comparison with `hmac.compare_digest`.
+
+Live Kubernetes verification confirmed:
+
+- Requests without an internal token are rejected with HTTP 401.
+- Requests with an invalid token are rejected with HTTP 401.
+- Requests from the Order Service using the valid token are accepted successfully.
+
+### Container Security Validation
+
+Reviewed the User Service Deployment configuration and verified the security settings on the running Kubernetes Pod.
+
+| Security Control | Verified Configuration |
+|---|---|
+| Non-root execution | `runAsNonRoot: true` |
+| User ID | `runAsUser: 10001` |
+| Privilege escalation | Disabled |
+| Linux capabilities | All capabilities dropped |
+| ServiceAccount token mounting | Disabled |
+| Pod status | Running |
+| Container readiness | 1/1 |
+| Container restarts | 0 |
+
+The live Pod verification confirmed that the configured container security controls are applied successfully.
 
 ## 4. Remaining Work
 
 - Verify Network Policy enforcement using a compatible CNI, if resources permit.
-- Review container security configurations.
-- Review API authentication and authorization.
 - Perform final security validation and capture evidence.
 - Include security implementation results and limitations in the final presentation.
 
 ## 5. Conclusion
 
-The project implements several security controls, including Kubernetes RBAC, dedicated ServiceAccounts, Kubernetes Secrets, and database-specific Network Policy configurations.
+The project implements several security controls, including Kubernetes RBAC, dedicated ServiceAccounts, Kubernetes Secrets, container security configurations, internal service authentication, and database-specific Network Policy configurations.
 
-The RBAC permissions and Secret references have been validated. However, Network Policy enforcement requires a compatible CNI before the configured network restrictions can be relied upon as an actual security boundary.
+The RBAC permissions, Secret references, container security settings, and internal service authentication have been validated. However, Network Policy enforcement requires a compatible CNI before the configured network restrictions can be relied upon as an actual security boundary.
 
 These controls and documented limitations demonstrate the project's approach to Kubernetes security and least-privilege access.
