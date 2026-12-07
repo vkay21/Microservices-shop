@@ -68,6 +68,22 @@ After starting the services, access their interactive Swagger documentation:
 - Restaurant Service: http://localhost:8002/docs
 - Order Service: http://localhost:8003/docs
 
+### Stop the application
+
+To stop the application and remove the Docker Compose containers and network:
+
+```bash
+docker compose down
+```
+
+**Note:** This command preserves named database volumes, so your data remains available if you start the application again.
+
+To remove containers, network, and named volumes (permanently deleting the stored database data):
+
+```bash
+docker compose down -v
+```
+
 ## 4. Kubernetes Deployment
 
 The project includes Kubernetes manifests for deploying the microservices and their supporting resources.
