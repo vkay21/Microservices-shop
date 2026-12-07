@@ -34,7 +34,12 @@ echo "== 5. Closed restaurant is refused"
 curl -sf -X PATCH "$RESTAURANTS/restaurants/$RID" -H 'Content-Type: application/json' -d '{"is_open":false}' >/dev/null
 CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$ORDERS/orders" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d "{\"restaurant_id\":\"$RID\",\"items\":[{\"item_id\":\"$JOLLOF\",\"quantity\":1}]}")
-echo "   HTTP $CODE (expected 409)"
+if [ "$CODE" != "409" ]; then
+  echo "Expected HTTP 409 but received HTTP $CODE"
+  exit 1
+fi
+
+echo "   HTTP $CODE - closed restaurant correctly rejected the order"
 
 echo "== 6. My orders"
 curl -sf "$ORDERS/orders" -H "Authorization: Bearer $TOKEN" | json '"   %d order(s) saved" % len(d)'

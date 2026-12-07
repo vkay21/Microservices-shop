@@ -155,7 +155,7 @@ The project implements several Kubernetes security controls:
 - Kubernetes Secrets for sensitive configuration
 - NetworkPolicy manifests for database access restrictions
 
-**NetworkPolicy limitation:** The current Kind environment uses `kindnet`, which does not enforce NetworkPolicies. The policies are configured, but effective network isolation is not currently enforced in this environment.
+**NetworkPolicy limitation:** The current Docker Desktop Kubernetes environment uses Kindnet. NetworkPolicy manifests are configured and deployed, but effective NetworkPolicy enforcement has not been verified in this environment.
 
 See:
 - [RBAC Implementation](docs/rbac-implementation.md)
