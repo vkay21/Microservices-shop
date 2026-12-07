@@ -1,8 +1,10 @@
+import hmac
+import os
 import logging
 from contextlib import asynccontextmanager
 
 import jwt
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import select, text
@@ -39,6 +41,27 @@ def current_user(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User no longer exists")
     return user
 
+def verify_internal_service_token(
+    x_internal_service_token: str | None = Header(
+        default=None,
+        alias="X-Internal-Service-Token",
+    ),
+):
+    expected_token = os.getenv("INTERNAL_SERVICE_TOKEN")
+
+    if not expected_token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Internal service authentication is not configured",
+        )
+
+    if not x_internal_service_token or not hmac.compare_digest(
+        x_internal_service_token, expected_token
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing internal service token",
+        )
 
 @app.get("/health")
 def health(db: Session = Depends(get_db)):
@@ -88,7 +111,12 @@ def update_me(
 
 
 @app.get("/users/{user_id}", response_model=schemas.UserOut)
-def get_user(user_id: int, db: Session = Depends(get_db)):
+def get_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    _: None = Depends(verify_internal_service_token),
+):
+
     """Used by the Order service to check that a user exists."""
     user = db.get(models.User, user_id)
     if not user:

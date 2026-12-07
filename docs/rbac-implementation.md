@@ -104,6 +104,19 @@ After integrating the dedicated ServiceAccount:
 
 The User Service rolling update completed successfully.
 
+### Latest Permission Verification
+
+Performed an additional permission check using the `developer-sa` ServiceAccount.
+
+| Test | Actual Result |
+|---|---|
+| Get Pods | Yes |
+| Get Secrets | No |
+
+The results confirm that the developer ServiceAccount has read access to permitted Kubernetes resources but does not have permission to retrieve sensitive Kubernetes Secrets.
+
+This validates the least-privilege RBAC configuration.
+
 ## 8. Security Benefits
 
 - Applies least-privilege access.

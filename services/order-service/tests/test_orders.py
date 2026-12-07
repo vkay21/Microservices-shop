@@ -3,6 +3,10 @@ import os
 # Throwaway SQLite database and a test-only secret (set before the app is imported).
 os.environ["DATABASE_URL"] = "sqlite:///./test_orders.db"
 os.environ.setdefault("JWT_SECRET", "test-only-secret-not-for-production-123456")
+os.environ.setdefault(
+    "INTERNAL_SERVICE_TOKEN",
+    "test-internal-service-token-for-unit-tests",
+)
 
 import jwt
 import pytest
