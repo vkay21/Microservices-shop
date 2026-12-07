@@ -4,6 +4,74 @@ A food-delivery application built using three independent microservices. Each se
 
 The project demonstrates containerization, Kubernetes orchestration, automated CI/CD, application monitoring, centralized logging, and Kubernetes security.
 
+## Quick Start: Open the App
+
+The app is called **OrderUp**. It opens in a browser at **http://localhost:8080**,
+whichever way you run it.
+
+### Option A: Docker Compose (simplest)
+
+```bash
+git clone https://github.com/vkay21/Microservices-shop.git
+cd Microservices-shop
+cp .env.example .env               # then change the passwords and tokens in .env
+docker compose up --build -d
+docker compose ps                  # wait until all 7 containers show "healthy"
+```
+
+Open **http://localhost:8080**.
+
+### Option B: Kubernetes
+
+Build the four images (Docker Desktop Kubernetes uses them directly):
+
+```bash
+docker build -t user-service:1.0 ./services/user-service
+docker build -t restaurant-service:1.0 ./services/restaurant-service
+docker build -t order-service:1.0 ./services/order-service
+docker build -t web:1.0 ./services/web
+```
+
+On **Minikube**, also load them into the cluster:
+
+```bash
+minikube image load user-service:1.0
+minikube image load restaurant-service:1.0
+minikube image load order-service:1.0
+minikube image load web:1.0
+```
+
+Create the Secret from `.env`, deploy, and open the app:
+
+```bash
+kubectl apply -f k8s/app/namespace.yaml
+kubectl create secret generic app-secrets --from-env-file=.env -n microservices-shop
+kubectl apply -k k8s/app
+kubectl get pods -n microservices-shop          # wait until all 7 pods are 1/1 Running
+kubectl port-forward -n microservices-shop svc/web 8080:80
+```
+
+Keep the port-forward running and open **http://localhost:8080**.
+Full details: [Kubernetes Application Guide](k8s/app/README.md).
+
+### Using the app
+
+1. **Create account**, then sign in. Handled by the User Service.
+2. **Add a restaurant** (left panel). Menu format is one dish per line, `name, price`, for example `Jerk chicken, 10.00`. Saved in MongoDB by the Restaurant Service.
+3. Use **+** to pick dishes and click **Place order**. The Order Service checks you with the User Service and prices the order with the Restaurant Service.
+4. In **My orders**, move the order along: placed → preparing → out for delivery → delivered, or cancel it.
+5. Click **Close restaurant** or **mark sold out**, then try to order again. The order is refused (HTTP 409).
+
+The header shows a live status light for each service. The **Activity** panel
+lists every request and which service answered it.
+
+| Problem | Fix |
+|---|---|
+| Page does not load | Check `docker compose ps` or `kubectl get pods -n microservices-shop`; on Kubernetes, the port-forward must still be running |
+| A status light is red | That service is down: `docker compose logs <service>` or `kubectl logs deploy/<service> -n microservices-shop` |
+| "Check this menu line" | Use `name, price` with a plain number, such as `Suya, 8.00` (no `$`) |
+| Kubernetes pod shows `ErrImagePull` | Build the images with the `:1.0` tags above; on Minikube, `minikube image load` them |
+
 ## 1. Microservices Architecture
 
 | Service | Folder | Database | Local Port |
@@ -64,9 +132,7 @@ Run the smoke test:
 
 ### Web front end
 
-Open http://localhost:8080 to sign up, browse restaurants, place orders and
-track them. The header shows a live status light for each service, and the
-Activity panel lists every request and which service answered it.
+Open http://localhost:8080. See [Using the app](#using-the-app).
 
 ### API Documentation
 
