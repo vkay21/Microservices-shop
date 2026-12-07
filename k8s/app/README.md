@@ -12,6 +12,7 @@ Everything runs in the `microservices-shop` namespace, the same one used by the 
 | `user-db.yaml`, `order-db.yaml` | PostgreSQL Deployment, Service and persistent volume |
 | `restaurant-db.yaml` | MongoDB Deployment, Service and persistent volume |
 | `user-service.yaml`, `restaurant-service.yaml`, `order-service.yaml` | Application Deployments and ClusterIP Services |
+| `web.yaml` | Web front end Deployment and Service (nginx, non-root) |
 | `hpa.yaml` | Autoscalers configured for 1 to 4 replicas at 50% CPU |
 | `kustomization.yaml` | Applies the Kubernetes resources together |
 
@@ -40,6 +41,7 @@ Build the three application images:
 docker build -t user-service:1.0 ./services/user-service
 docker build -t restaurant-service:1.0 ./services/restaurant-service
 docker build -t order-service:1.0 ./services/order-service
+docker build -t web:1.0 ./services/web
 ```
 
 Verify the images:
@@ -58,6 +60,7 @@ load the images after building them:
 minikube image load user-service:1.0
 minikube image load restaurant-service:1.0
 minikube image load order-service:1.0
+minikube image load web:1.0
 ```
 
 After changing code, rebuild with the same tag, load again, and run
@@ -150,6 +153,15 @@ kubectl port-forward -n microservices-shop svc/order-service 8003:8000
 The services can then be accessed locally through ports 8001, 8002 and 8003.
 
 The project's smoke-test script can be used when the required local configuration and endpoints are available.
+
+To use the web front end instead, forward its Service and open http://localhost:8080:
+
+```bash
+kubectl port-forward -n microservices-shop svc/web 8080:80
+```
+
+The `web` pod forwards `/api/*` to `user-service`, `restaurant-service` and
+`order-service` through Kubernetes DNS, so only this one port-forward is needed.
 
 ## 7. Horizontal Pod Autoscaling
 

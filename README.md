@@ -11,12 +11,14 @@ The project demonstrates containerization, Kubernetes orchestration, automated C
 | User Service | `services/user-service` | PostgreSQL | 8001 |
 | Restaurant Service | `services/restaurant-service` | MongoDB | 8002 |
 | Order Service | `services/order-service` | PostgreSQL | 8003 |
+| Web front end | `services/web` | none | 8080 |
 
 Each service has its own responsibility and database.
 
 - **User Service:** User registration, authentication, and profiles.
 - **Restaurant Service:** Restaurant information, menus, and price quotes.
 - **Order Service:** Order creation, retrieval, and status management.
+- **Web front end:** A single page served by nginx. It forwards `/api/*` to the three services by name, so the browser only talks to one address.
 
 ## 2. Technology Stack
 
@@ -59,6 +61,12 @@ Run the smoke test:
 ```bash
 ./scripts/smoke-test.sh
 ```
+
+### Web front end
+
+Open http://localhost:8080 to sign up, browse restaurants, place orders and
+track them. The header shows a live status light for each service, and the
+Activity panel lists every request and which service answered it.
 
 ### API Documentation
 

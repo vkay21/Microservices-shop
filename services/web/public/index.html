@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Up · Food Delivery Microservices</title>
+<style>
+  :root {
+    --ink: #1F1B16; --text: #2A231C; --muted: #6B5E50; --line: #E4DACD;
+    --cream: #FAF6EF; --sand: #F3EBDF; --card: #FFFFFF;
+    --orange: #C2410C; --orange-dark: #9A3412; --orange-soft: #FCE8DC;
+    --ok: #15803D; --ok-soft: #DCFCE7; --bad: #B91C1C; --bad-soft: #FEE2E2;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--cream); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  header { background: var(--ink); color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.01em; }
+  .brand span { color: #F08A5D; }
+  .status { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: #2E2821; font: 12px var(--mono); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #8A7F73; }
+  .dot.up { background: #4ADE80; box-shadow: 0 0 0 3px rgba(74,222,128,.18); }
+  .dot.down { background: #F87171; box-shadow: 0 0 0 3px rgba(248,113,113,.2); }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 28px 40px; display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .stack > * + * { margin-top: 20px; }
+  h2 { font-size: 18px; margin: 0 0 4px; color: var(--ink); }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], textarea, select {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--orange-soft); border-color: var(--orange); }
+  textarea { min-height: 76px; resize: vertical; font: 13px var(--mono); }
+  .btn { border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 600; cursor: pointer; background: var(--orange); color: #fff; }
+  .btn:hover { background: var(--orange-dark); }
+  .btn:disabled { background: #D6CEC4; color: #7A6F63; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: var(--sand); }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .btn.full { width: 100%; margin-top: 14px; }
+  .tabs { display: flex; gap: 4px; background: var(--sand); padding: 4px; border-radius: 9px; margin-bottom: 4px; }
+  .tabs button { flex: 1; border: 0; background: transparent; padding: 7px; border-radius: 7px; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .msg { font-size: 13px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; display: none; }
+  .msg.err { display: block; background: var(--bad-soft); color: var(--bad); }
+  .msg.ok { display: block; background: var(--ok-soft); color: var(--ok); }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .toolbar input[type=text] { width: 220px; }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .rest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .rest-name { font-weight: 700; font-size: 16px; color: var(--ink); }
+  .meta { color: var(--muted); font-size: 13px; }
+  .badge { font: 11px var(--mono); font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
+  .badge.open { background: var(--ok-soft); color: var(--ok); }
+  .badge.closed { background: var(--bad-soft); color: var(--bad); }
+  .menu { list-style: none; padding: 0; margin: 12px 0 0; border-top: 1px solid var(--line); }
+  .menu li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .dish.soldout { color: #A89C8F; text-decoration: line-through; }
+  .price { font: 13px var(--mono); color: var(--muted); }
+  .qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .qty button { border: 0; background: var(--sand); width: 26px; height: 26px; cursor: pointer; font-weight: 700; }
+  .qty span { width: 26px; text-align: center; font: 13px var(--mono); }
+  .rest-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; flex-wrap: wrap; }
+  .total { font-weight: 700; }
+  .link.tiny { display: block; font-size: 11px; margin-top: 1px; }
+  .link { background: none; border: 0; padding: 0; color: var(--muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+  .order { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .order + .order { margin-top: 10px; }
+  .order-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .st { font: 11px var(--mono); font-weight: 700; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; background: var(--orange-soft); color: var(--orange-dark); }
+  .st.delivered { background: var(--ok-soft); color: var(--ok); }
+  .st.cancelled { background: var(--bad-soft); color: var(--bad); }
+  .order ul { margin: 6px 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .row-btns { display: flex; gap: 6px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 14px 0; }
+  .log { background: var(--ink); color: #E8E1D6; border-radius: 12px; padding: 14px 16px; font: 12px/1.7 var(--mono); max-height: 260px; overflow: auto; }
+    .log > div { white-space: pre-wrap; }
+  .log .svc-users { color: #93C5FD; } .log .svc-restaurants { color: #FCD34D; } .log .svc-orders { color: #F08A5D; }
+  .log .code-ok { color: #4ADE80; } .log .code-bad { color: #F87171; } .log .note { color: #A8A29E; }
+  details summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  .section-title { display: flex; justify-content: space-between; align-items: baseline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Order<span>Up</span></div>
+  <div class="meta" style="color:#C9BFB2">Food delivery on microservices</div>
+  <div class="status" aria-label="Service status">
+    <span class="pill"><span class="dot" id="dot-users"></span>User Service</span>
+    <span class="pill"><span class="dot" id="dot-restaurants"></span>Restaurant Service</span>
+    <span class="pill"><span class="dot" id="dot-orders"></span>Order Service</span>
+  </div>
+</header>
+
+<main>
+  <aside class="stack">
+    <section class="card" id="account"></section>
+
+    <section class="card">
+      <details id="add-details">
+        <summary>Add a restaurant</summary>
+        <p class="sub" style="margin-top:6px">Saved in MongoDB by the Restaurant Service.</p>
+        <form id="add-form">
+          <label for="r-name">Name</label>
+          <input type="text" id="r-name" required maxlength="255" placeholder="Mama Kitchen">
+          <label for="r-cuisine">Cuisine</label>
+          <input type="text" id="r-cuisine" required maxlength="100" placeholder="Nigerian">
+          <label for="r-address">Address</label>
+          <input type="text" id="r-address" maxlength="500" placeholder="12 King St">
+          <label for="r-menu">Menu, one dish per line: name, price</label>
+          <textarea id="r-menu" placeholder="Jollof Rice, 12.50&#10;Suya, 8.00"></textarea>
+          <button class="btn full" type="submit">Add restaurant</button>
+          <div class="msg" id="add-msg"></div>
+        </form>
+      </details>
+    </section>
+  </aside>
+
+  <div class="stack">
+    <section class="card">
+      <div class="section-title"><h2>Restaurants</h2><span class="meta" id="rest-count"></span></div>
+      <p class="sub">From the Restaurant Service. Pick dishes, then order: the Order Service checks you with the User Service and prices the order with the Restaurant Service.</p>
+      <div class="toolbar">
+        <input type="text" id="f-cuisine" placeholder="Filter by cuisine" aria-label="Filter by cuisine">
+        <label class="check"><input type="checkbox" id="f-open"> Open now</label>
+        <button class="btn ghost small" id="refresh">Refresh</button>
+      </div>
+      <div class="msg" id="order-msg"></div>
+      <div class="grid" id="restaurants"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-title"><h2>My orders</h2><span class="meta" id="order-count"></span></div>
+      <p class="sub">From the Order Service, saved in PostgreSQL. Move an order along: placed → preparing → out for delivery → delivered.</p>
+      <div id="orders"></div>
+    </section>
+
+    <section>
+      <div class="section-title" style="margin-bottom:8px"><h2>Activity</h2><button class="link" id="clear-log">clear</button></div>
+      <div class="log" id="log" aria-live="polite"><div class="note">Every request this page makes, and which service answered it.</div></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  // ---------- state ----------
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} },
+  };
+  let token = store.get("token");
+  let me = null;
+  let restaurants = [];
+  const cart = {}; // restaurantId -> { itemId: qty }
+  const NEXT = { placed: "preparing", preparing: "out_for_delivery", out_for_delivery: "delivered" };
+  const SVC_NAME = { users: "User Service", restaurants: "Restaurant Service", orders: "Order Service" };
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => "$" + Number(n).toFixed(2);
+  const nice = (s) => String(s).replace(/_/g, " ");
+  const show = (el, text, kind) => { el.textContent = text; el.className = "msg " + kind; };
+  const hide = (el) => { el.className = "msg"; el.textContent = ""; };
+
+  function detail(body, status) {
+    if (body && typeof body.detail === "string") return body.detail;
+    if (body && Array.isArray(body.detail)) return body.detail.map((d) => (d.loc ? d.loc.slice(-1)[0] + ": " : "") + d.msg).join("; ");
+    if (status === 502 || status === 504) return "The service is not reachable right now.";
+    return "Request failed (HTTP " + status + ").";
+  }
+
+  function log(svc, method, path, status, note) {
+    const box = $("log");
+    const line = document.createElement("div");
+    const t = new Date().toLocaleTimeString();
+    const ok = status >= 200 && status < 400;
+    line.innerHTML = `${esc(t)}  <span class="svc-${svc}">${esc(SVC_NAME[svc].padEnd(18))}</span> ${esc(method.padEnd(5))} ${esc(path)}  <span class="${ok ? "code-ok" : "code-bad"}">${esc(status)}</span>` +
+      (note ? `<div class="note">        ↳ ${esc(note)}</div>` : "");
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function api(svc, method, path, body, note) {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    let res, data = null;
+    try {
+      res = await fetch("/api/" + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    } catch {
+      log(svc, method, "/" + path, 0, "network error");
+      throw new Error(SVC_NAME[svc] + " is not reachable.");
+    }
+    if (res.status !== 204) { try { data = await res.json(); } catch {} }
+    log(svc, method, "/" + path, res.status, res.ok ? note : null);
+    if (res.status === 401 && svc !== "users") { signOut(); }
+    if (!res.ok) throw new Error(detail(data, res.status));
+    return data;
+  }
+
+  // ---------- service status lights ----------
+  async function checkHealth() {
+    for (const svc of ["users", "restaurants", "orders"]) {
+      const dot = $("dot-" + svc);
+      try {
+        const r = await fetch("/api/health/" + svc, { cache: "no-store" });
+        dot.className = "dot " + (r.ok ? "up" : "down");
+        dot.parentElement.title = r.ok ? "healthy" : "unhealthy (HTTP " + r.status + ")";
+      } catch { dot.className = "dot down"; }
+    }
+  }
+
+  // ---------- account ----------
+  let authTab = "login";
+  function renderAccount() {
+    const box = $("account");
+    if (me) {
+      box.innerHTML = `
+        <div class="who"><div class="avatar">${esc(me.full_name.trim()[0] || "?").toUpperCase()}</div>
+          <div><div style="font-weight:700">${esc(me.full_name)}</div><div class="meta">${esc(me.email)}</div></div></div>
+        <p class="sub" style="margin:12px 0 0">Signed in with a JWT issued by the User Service.</p>
+        <button class="btn ghost full" id="logout">Sign out</button>`;
+      $("logout").onclick = signOut;
+      return;
+    }
+    box.innerHTML = `
+      <h2>Your account</h2><p class="sub">Handled by the User Service (PostgreSQL).</p>
+      <div class="tabs"><button data-tab="login" class="${authTab === "login" ? "on" : ""}">Sign in</button>
+        <button data-tab="register" class="${authTab === "register" ? "on" : ""}">Create account</button></div>
+      <form id="auth-form">
+        ${authTab === "register" ? `<label for="a-name">Full name</label><input type="text" id="a-name" required maxlength="255" autocomplete="name">` : ""}
+        <label for="a-email">Email</label><input type="email" id="a-email" required autocomplete="email">
+        <label for="a-pass">Password</label><input type="password" id="a-pass" required minlength="6" maxlength="72" autocomplete="${authTab === "register" ? "new-password" : "current-password"}">
+        <button class="btn full" type="submit">${authTab === "register" ? "Create account" : "Sign in"}</button>
+        <div class="msg" id="auth-msg"></div>
+      </form>`;
+    box.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => { authTab = b.dataset.tab; renderAccount(); }));
+    $("auth-form").onsubmit = onAuth;
+  }
+
+  async function onAuth(e) {
+    e.preventDefault();
+    const msg = $("auth-msg"); hide(msg);
+    const email = $("a-email").value.trim(), password = $("a-pass").value;
+    try {
+      if (authTab === "register") {
+        await api("users", "POST", "users/register", { email, password, full_name: $("a-name").value.trim() }, "account saved in the users database");
+      }
+      const t = await api("users", "POST", "users/login", { email, password }, "password checked, JWT issued");
+      token = t.access_token; store.set("token", token);
+      await loadMe();
+      renderRestaurants(); loadOrders();
+    } catch (err) { show(msg, err.message, "err"); }
+  }
+
+  async function loadMe() {
+    if (!token) { me = null; renderAccount(); return; }
+    try { me = await api("users", "GET", "users/me"); } catch { me = null; token = null; store.set("token", null); }
+    renderAccount();
+  }
+
+  function signOut() {
+    token = null; me = null; store.set("token", null);
+    renderAccount(); renderRestaurants(); renderOrders([]);
+  }
+
+  // ---------- restaurants ----------
+  async function loadRestaurants() {
+    const params = new URLSearchParams();
+    const c = $("f-cuisine").value.trim();
+    if (c) params.set("cuisine", c);
+    if ($("f-open").checked) params.set("open", "true");
+    const qs = params.toString();
+    try {
+      restaurants = await api("restaurants", "GET", "restaurants" + (qs ? "?" + qs : ""));
+    } catch (err) { restaurants = []; show($("order-msg"), err.message, "err"); }
+    renderRestaurants();
+  }
+
+  function cartTotal(r) {
+    const c = cart[r.id] || {};
+    return r.menu.reduce((sum, m) => sum + (c[m.id] || 0) * m.price, 0);
+  }
+
+  function renderRestaurants() {
+    const box = $("restaurants");
+    $("rest-count").textContent = restaurants.length ? restaurants.length + " found" : "";
+    if (!restaurants.length) { box.innerHTML = `<div class="empty">No restaurants yet. Add one from the panel on the left.</div>`; return; }
+    box.innerHTML = restaurants.map((r) => {
+      const c = cart[r.id] || {};
+      const total = cartTotal(r);
+      const items = r.menu.map((m) => `
+        <li><span><span class="dish ${m.available ? "" : "soldout"}">${esc(m.name)}</span>
+            <button class="link tiny" data-toggle-item="${esc(r.id)}|${esc(m.id)}">${m.available ? "mark sold out" : "sold out · restock"}</button></span>
+          <span class="price">${money(m.price)}</span>
+          <span class="qty"><button aria-label="Remove one ${esc(m.name)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" data-d="-1">−</button>
+            <span>${c[m.id] || 0}</span>
+            <button aria-label="Add one ${esc(m.name)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" data-d="1">+</button></span></li>`).join("");
+      return `
+        <article class="card">
+          <div class="rest-head"><div><div class="rest-name">${esc(r.name)}</div>
+            <div class="meta">${esc(r.cuisine)}${r.address ? " · " + esc(r.address) : ""}</div></div>
+            <span class="badge ${r.is_open ? "open" : "closed"}">${r.is_open ? "open" : "closed"}</span></div>
+          <ul class="menu">${items || `<li class="meta">No dishes yet</li>`}</ul>
+          <div class="rest-foot"><span><button class="link" data-toggle-open="${esc(r.id)}">${r.is_open ? "Close restaurant" : "Open restaurant"}</button>
+            <span class="total" style="margin-left:12px">${total ? money(total) : ""}</span></span>
+            <button class="btn small" data-order="${esc(r.id)}" ${!token || !total ? "disabled" : ""}
+              title="${token ? "" : "Sign in to order"}">${token ? "Place order" : "Sign in to order"}</button></div>
+        </article>`;
+    }).join("");
+  }
+
+  $("restaurants").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.d) {
+      const c = (cart[b.dataset.r] ||= {});
+      c[b.dataset.m] = Math.max(0, Math.min(100, (c[b.dataset.m] || 0) + Number(b.dataset.d)));
+      renderRestaurants(); return;
+    }
+    if (b.dataset.order) return placeOrder(b.dataset.order, b);
+    if (b.dataset.toggleOpen) {
+      const r = restaurants.find((x) => x.id === b.dataset.toggleOpen);
+      try { await api("restaurants", "PATCH", "restaurants/" + r.id, { is_open: !r.is_open }); } catch (err) { show($("order-msg"), err.message, "err"); }
+      return loadRestaurants();
+    }
+    if (b.dataset.toggleItem) {
+      const [rid, mid] = b.dataset.toggleItem.split("|");
+      const m = restaurants.find((x) => x.id === rid).menu.find((x) => x.id === mid);
+      try { await api("restaurants", "PATCH", `restaurants/${rid}/menu/${mid}`, { available: !m.available }); } catch (err) { show($("order-msg"), err.message, "err"); }
+      return loadRestaurants();
+    }
+  });
+
+  async function placeOrder(rid, btn) {
+    const msg = $("order-msg"); hide(msg);
+    const items = Object.entries(cart[rid] || {}).filter(([, q]) => q > 0).map(([item_id, quantity]) => ({ item_id, quantity }));
+    btn.disabled = true;
+    try {
+      const o = await api("orders", "POST", "orders", { restaurant_id: rid, items },
+        "Order Service checked you with the User Service and got a price quote from the Restaurant Service");
+      cart[rid] = {};
+      show(msg, `Order #${o.id} placed at ${o.restaurant_name}: ${money(o.total)}`, "ok");
+      renderRestaurants(); loadOrders();
+    } catch (err) { show(msg, err.message, "err"); btn.disabled = false; }
+  }
+
+  // ---------- orders ----------
+  async function loadOrders() {
+    if (!token) return renderOrders([]);
+    try { renderOrders(await api("orders", "GET", "orders")); } catch { renderOrders([]); }
+  }
+
+  function renderOrders(list) {
+    const box = $("orders");
+    $("order-count").textContent = list.length ? list.length + " total" : "";
+    if (!token) { box.innerHTML = `<div class="empty">Sign in to see your orders.</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">No orders yet.</div>`; return; }
+    box.innerHTML = list.map((o) => {
+      const next = NEXT[o.status];
+      const canCancel = o.status === "placed" || o.status === "preparing";
+      return `
+        <div class="order"><div class="order-head">
+          <div><strong>#${esc(o.id)} · ${esc(o.restaurant_name)}</strong> <span class="meta">${esc(new Date(o.created_at).toLocaleString())}</span></div>
+          <span class="st ${esc(o.status)}">${esc(nice(o.status))}</span></div>
+          <ul>${o.items.map((i) => `<li>${esc(i.quantity)} × ${esc(i.name)} · ${money(i.line_total)}</li>`).join("")}</ul>
+          <div class="order-head"><span class="total">${money(o.total)}</span><span class="row-btns">
+            ${next ? `<button class="btn small" data-status="${esc(o.id)}|${next}">Mark ${esc(nice(next))}</button>` : ""}
+            ${canCancel ? `<button class="btn ghost small" data-status="${esc(o.id)}|cancelled">Cancel</button>` : ""}</span></div>
+        </div>`;
+    }).join("");
+  }
+
+  $("orders").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-status]"); if (!b) return;
+    const [id, status] = b.dataset.status.split("|");
+    try { await api("orders", "PATCH", `orders/${id}/status`, { status }); } catch (err) { show($("order-msg"), err.message, "err"); }
+    loadOrders();
+  });
+
+  // ---------- add restaurant ----------
+  $("add-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = $("add-msg"); hide(msg);
+    const menu = [];
+    for (const raw of $("r-menu").value.split("\n")) {
+      const line = raw.trim(); if (!line) continue;
+      const i = line.lastIndexOf(",");
+      const name = line.slice(0, i).trim(), price = Number(line.slice(i + 1));
+      if (i < 1 || !name || !(price > 0)) { show(msg, `Check this menu line: "${line}" (use: name, price)`, "err"); return; }
+      menu.push({ name, price });
+    }
+    try {
+      const r = await api("restaurants", "POST", "restaurants", {
+        name: $("r-name").value.trim(), cuisine: $("r-cuisine").value.trim(), address: $("r-address").value.trim(), menu,
+      }, "saved in MongoDB with its menu inside");
+      show(msg, `${r.name} added with ${r.menu.length} dish${r.menu.length === 1 ? "" : "es"}.`, "ok");
+      e.target.reset(); loadRestaurants();
+    } catch (err) { show(msg, err.message, "err"); }
+  };
+
+  // ---------- wiring ----------
+  let filterTimer;
+  $("f-cuisine").addEventListener("input", () => { clearTimeout(filterTimer); filterTimer = setTimeout(loadRestaurants, 300); });
+  $("f-open").addEventListener("change", loadRestaurants);
+  $("refresh").onclick = () => { loadRestaurants(); loadOrders(); checkHealth(); };
+  $("clear-log").onclick = () => { $("log").innerHTML = ""; };
+
+  checkHealth(); setInterval(checkHealth, 5000);
+  loadMe().then(() => { loadRestaurants(); loadOrders(); });
+})();
+</script>
+</body>
+</html>
